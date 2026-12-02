@@ -6,9 +6,9 @@ const giftsData = [
     desc: '憑此券獲得一隻超可愛的企鵝 Pingu！願它陪你度過每一個溫暖的冬夜。' 
   },
   { 
-    icon: '💌', 
-    title: '專屬告白', 
-    desc: '遇見妳是今年最幸運的事，願以後的每個聖誕節都有我陪在妳身邊 ❤️' 
+    icon: '', 
+    title: '', 
+    desc: '' 
   },
   { 
     icon: '🍫', 
@@ -16,6 +16,40 @@ const giftsData = [
     desc: '憑此券可獲得一份任何口味雪吻巧克力，甜蜜你的冬天！' 
   }
 ];
+// --- 1.5 互動小指引與信件彈窗控制 ---
+const guidePill = document.getElementById('guide-pill');
+const guideText = document.getElementById('guide-text');
+const letterModal = document.getElementById('letter-modal');
+const closeLetterBtn = document.getElementById('close-letter-btn');
+
+let currentStep = 0; // 0:等企鵝, 1:點禮物, 2:看照片, 3:點星星, 4:完成
+let starScreenPos = { x: 0, y: 0, radius: 40 }; // 記錄樹頂星星的即時螢幕座標
+
+function updateGuide(step, text) {
+  if (step <= currentStep && step !== 0) return; // 避免進度往回跳
+  currentStep = step;
+  if (guidePill && guideText) {
+    guideText.textContent = text;
+    guidePill.classList.remove('hidden');
+  }
+}
+
+function openLetterModal() {
+  playBellSound();
+  if (letterModal) letterModal.classList.remove('hidden');
+  updateGuide(4, '🎄 願妳擁有最幸福美好的聖誕節 ❤️');
+}
+
+if (closeLetterBtn) {
+  closeLetterBtn.addEventListener('click', () => {
+    if (letterModal) letterModal.classList.add('hidden');
+  });
+}
+if (letterModal) {
+  letterModal.addEventListener('click', (e) => {
+    if (e.target === letterModal) letterModal.classList.add('hidden');
+  });
+}
 
 // --- 2. 互動 3D 星塵與照片聖誕樹引擎 ---
 const maxFolderPhotos = 20;

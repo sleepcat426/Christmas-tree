@@ -31,6 +31,10 @@
 
   <!-- 4. 主要內容區塊 -->
   <main class="container">
+    <!-- ✨ 動態步驟小指引 -->
+    <div id="guide-pill" class="guide-pill hidden">
+      <span id="guide-text">🐧 小企鵝正在送禮物過來的路上...</span>
+    </div>
     <div class="main-content">
       
       <!-- 左側：金色藝術標題 -->
@@ -86,9 +90,23 @@
   <!-- 6. 照片特寫拍立得彈窗 -->
   <div id="photo-modal" class="modal hidden">
     <div class="polaroid-card">
-      <img id="modal-photo-img" src="" alt="我們的回憶">
+      <img id="modal-photo-img" src="" alt="妳的回憶">
       <p id="modal-photo-caption" class="polaroid-caption">照片故事說明</p>
       <button id="close-photo-btn" class="btn btn-close">回到星空聖誕樹 ✨</button>
+    </div>
+  </div>
+  <!-- 7. 給林妍儀的一封信彈窗（點擊樹頂星星觸發） -->
+  <div id="letter-modal" class="modal hidden">
+    <div class="letter-card">
+      <div class="letter-header">💌 給 林妍儀 的聖誕信</div>
+      <div class="letter-body">
+        <p></p>
+        <p></p>
+        <p></p>
+        <p></p>
+        <div class="letter-sign"></div>
+      </div>
+      <button id="close-letter-btn" class="btn btn-close">把信收進心裡 💖</button>
     </div>
   </div>
 
