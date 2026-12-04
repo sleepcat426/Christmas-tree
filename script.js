@@ -59,7 +59,7 @@ const letterModal = document.getElementById('letter-modal');
 const closeLetterBtn = document.getElementById('close-letter-btn');
 
 let currentStep = 0; // 0:等企鵝, 1:點禮物(需拆完3個), 2:看照片(需看完所有照片), 3:點星星, 4:完成
-let starScreenPos = { x: 0, y: 0, radius: 42 }; // 記錄樹頂星星的即時螢幕座標
+let starScreenPos = { x: 0, y: 0, radius: 75 }; // 記錄樹頂星星的即時螢幕座標（加大感應範圍方便平板觸控）
 
 function updateGuide(step, text) {
   if (step <= currentStep && step !== 0) return;
@@ -308,10 +308,10 @@ if (treeCanvas) {
     if (hitStar) {
       treeCanvas.style.cursor = 'pointer';
       if (isClick) {
-        if (currentStep < 3) {
+        if (openedGifts.size < giftsData.length) {
           playBellSound();
           if (guideText) {
-            guideText.textContent = '✨ 先把禮物盒拆完、並看完樹上的所有照片，才能解鎖星星裡的秘密喔！';
+            guideText.textContent = `✨ 還有 ${giftsData.length - openedGifts.size} 個禮物盒沒拆開喔，先拆完禮物再來點星星！`;
           }
         } else {
           openLetterModal();
@@ -437,7 +437,7 @@ if (treeCanvas) {
     }
   });
 
-  // 平板 / 手機觸控手勢
+  // 平板 / 手機觸控手勢（放寬輕點位移容許值至 18px，確保平板點擊精準觸發）
   let lastTapTime = 0;
   let touchStartPos = { x: 0, y: 0 };
 
@@ -460,7 +460,7 @@ if (treeCanvas) {
     e.preventDefault();
     if (e.touches.length === 1 && isDragging) {
       const dx = e.touches[0].clientX - lastX;
-      if (Math.abs(e.touches[0].clientX - touchStartPos.x) > 5) {
+      if (Math.abs(e.touches[0].clientX - touchStartPos.x) > 18) {
         dragMoved = true;
       }
 
@@ -659,33 +659,31 @@ if (treeCanvas) {
       const pad = Math.max(3, finalSize * 0.055);
       const bottomPad = Math.max(7, finalSize * 0.14);
 
-      // 聚焦金色光暈外框（取代耗效能的 shadowBlur）
       if (isCenterFocus || isHovered) {
         ctx.fillStyle = 'rgba(255, 215, 0, 0.35)';
         ctx.fillRect(-drawW / 2 - pad - 4, -drawH / 2 - pad - 4, drawW + pad * 2 + 8, drawH + pad + bottomPad + 8);
       }
 
-      // 拍立得白色相框底板
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(-drawW / 2 - pad, -drawH / 2 - pad, drawW + pad * 2, drawH + pad + bottomPad);
 
-      // 繪製輕量快取貼圖
       ctx.drawImage(photo.img, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     });
 
-    // 3. 樹頂閃耀星星
+    // 3. 樹頂閃耀星星（保留 starScale 並加上呼吸脈動光暈）
     const starY = cy - height * (1 - currentSpread * 0.35);
     const starScale = 1 - currentSpread * 0.4;
-    starScreenPos = { x: cx, y: starY, radius: 42 };
-    const starGrad = ctx.createRadialGradient(cx, starY, 2, cx, starY, 35 * starScale);
+    const pulse = currentStep >= 3 ? (1 + Math.sin(Date.now() * 0.006) * 0.18) : 1;
+    starScreenPos = { x: cx, y: starY, radius: 75 };
+    const starGrad = ctx.createRadialGradient(cx, starY, 2, cx, starY, 40 * starScale * pulse);
     starGrad.addColorStop(0, '#ffffff');
     starGrad.addColorStop(0.2, '#ffe57f');
     starGrad.addColorStop(0.6, 'rgba(255, 215, 0, 0.6)');
     starGrad.addColorStop(1, 'transparent');
     ctx.fillStyle = starGrad;
     ctx.beginPath();
-    ctx.arc(cx, starY, 35 * starScale, 0, Math.PI * 2);
+    ctx.arc(cx, starY, 40 * starScale * pulse, 0, Math.PI * 2);
     ctx.fill();
 
     // 4. 散開走廊模式下，在下方顯示目前第幾張與滑動提示，並記錄已瀏覽照片
