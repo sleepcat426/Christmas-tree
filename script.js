@@ -91,7 +91,7 @@ if (letterModal) {
   });
 }
 
-// --- 2. 互動 3D 星塵與照片聖誕樹引擎（散開時直接排成 3D 橫向滑動走廊） ---
+// --- 2. 互動 3D 星塵與照片聖誕樹引擎（平板/電腦雙端高效能滿幀版） ---
 const maxFolderPhotos = 20;
 const treeCanvas = document.getElementById('tree-canvas');
 
@@ -104,6 +104,7 @@ if (treeCanvas) {
   let currentSpread = 0;
   let isDragging = false;
   let dragMoved = false;
+  let isTouching = false;     // 防平板觸控重複觸發滑鼠偵測
   let lastX = 0;
   let velocityX = 0.012;
   let initialPinchDist = null;
@@ -131,7 +132,6 @@ if (treeCanvas) {
           guideText.textContent = `📸 已瀏覽 ${viewedPhotos.size} / ${total} 張回憶（雙擊樹身展開自動播放，看完解鎖最後驚喜 ✨）`;
         }
       } else {
-        // 所有照片都看完了！正式進階到第 3 步：去點樹頂星星
         updateGuide(3, '🌟 所有回憶都看完啦！最後點擊樹頂發光的星星，有一封給妳的信 💌');
       }
     }
@@ -168,7 +168,7 @@ if (treeCanvas) {
     });
   }
 
-  // 將照片加入聖誕樹
+  // 將照片加入聖誕樹（自動產生 360px 輕量貼圖給 Canvas 使用，大幅提升平板流暢度）
   function addPhotoToTree(imgElement, captionText = '', isReal = true) {
     if (isReal && !hasRealPhotos) {
       loadedPhotos.length = 0;
@@ -178,8 +178,22 @@ if (treeCanvas) {
       carouselScroll = 0;
     }
 
+    const maxThumb = 360;
+    const natW = imgElement.naturalWidth || imgElement.width || 200;
+    const natH = imgElement.naturalHeight || imgElement.height || 200;
+    const ratio = Math.min(1, maxThumb / Math.max(natW, natH));
+
+    const thumbCanvas = document.createElement('canvas');
+    thumbCanvas.width = Math.round(natW * ratio);
+    thumbCanvas.height = Math.round(natH * ratio);
+    const tCtx = thumbCanvas.getContext('2d');
+    tCtx.drawImage(imgElement, 0, 0, thumbCanvas.width, thumbCanvas.height);
+
     loadedPhotos.push({
-      img: imgElement,
+      img: thumbCanvas,            // Canvas 渲染用輕量貼圖（超順暢）
+      originalSrc: imgElement.src, // 點擊放大彈窗時保留原始高清圖
+      natW: natW,
+      natH: natH,
       caption: captionText,
       progress: 0.2,
       baseAngle: 0,
@@ -287,7 +301,7 @@ if (treeCanvas) {
   }
 
   function checkPhotoHit(x, y, isClick = false) {
-    // 1. 先檢查是否點到樹頂星星 🌟（加入順序保護：必須拆完禮物並看完所有照片才解鎖）
+    // 1. 先檢查是否點到樹頂星星 🌟
     const distToStar = Math.hypot(x - starScreenPos.x, y - starScreenPos.y);
     const hitStar = distToStar <= starScreenPos.radius;
 
@@ -331,26 +345,27 @@ if (treeCanvas) {
     }
 
     if (isClick && hitIndex !== -1) {
-      // 散開走廊模式下，點兩側的照片先滑到中間；點樹上的照片或走廊正中間的照片則直接放大！
       if (currentSpread > 0.6 && Math.abs(hitIndex - targetCarouselIdx) > 0.25) {
         targetCarouselIdx = hitIndex;
         playBellSound();
       } else {
         openPhotoModal(loadedPhotos[hitIndex]);
-        checkAllPhotosViewed(hitIndex); // 記錄這張照片已看過
+        checkAllPhotosViewed(hitIndex);
       }
     }
   }
 
-  // 滑鼠操作（防粘黏機制）
+  // 滑鼠操作（防粘黏機制 & 平板觸控隔離）
   treeCanvas.addEventListener('mousedown', (e) => {
-    if (e.button !== 0) return;
+    if (isTouching || e.button !== 0) return;
     isDragging = true;
     dragMoved = false;
     lastX = e.clientX;
   });
 
   window.addEventListener('mousemove', (e) => {
+    if (isTouching) return;
+
     if (e.buttons === 0 && isDragging) {
       isDragging = false;
       if (targetSpread > 0.5) snapCarousel();
@@ -375,7 +390,7 @@ if (treeCanvas) {
   });
 
   window.addEventListener('mouseup', (e) => {
-    if (!isDragging) return;
+    if (isTouching || !isDragging) return;
     isDragging = false;
 
     if (!dragMoved) {
@@ -422,11 +437,12 @@ if (treeCanvas) {
     }
   });
 
-  // 手機觸控手勢
+  // 平板 / 手機觸控手勢
   let lastTapTime = 0;
   let touchStartPos = { x: 0, y: 0 };
 
   treeCanvas.addEventListener('touchstart', (e) => {
+    isTouching = true;
     if (e.touches.length === 1) {
       isDragging = true;
       dragMoved = false;
@@ -485,6 +501,7 @@ if (treeCanvas) {
     }
     isDragging = false;
     initialPinchDist = null;
+    setTimeout(() => { isTouching = false; }, 300);
   });
 
   // --- 主繪圖動畫迴圈 ---
@@ -530,7 +547,7 @@ if (treeCanvas) {
     ctx.ellipse(cx, cy, 120, 20, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 1. 繪製粒子
+    // 1. 繪製粒子（雙層半透明圓點發光版，免除 shadowBlur 讓平板 60fps 滿幀運行）
     particles.forEach(p => {
       const treeY = -p.progress * height;
       const radius = (1 - p.progress) * maxRadius;
@@ -545,24 +562,30 @@ if (treeCanvas) {
       const y = cy + treeY * (1 - currentSpread) + p.scatterY * currentSpread;
       const z = treeZ * (1 - currentSpread) + rotScatterZ * currentSpread;
 
-      const size = Math.max(0.8, (1.6 + (z / maxRadius) * 0.8) * (1.2 - p.progress * 0.3));
-      const alpha = Math.max(0.2, Math.min(1, 0.55 + (z / maxRadius) * 0.4));
+      const size = Math.max(0.9, (1.7 + (z / maxRadius) * 0.8) * (1.2 - p.progress * 0.3));
+      const alpha = Math.max(0.25, Math.min(1, 0.6 + (z / maxRadius) * 0.4));
 
+      // 外圈柔和光暈
+      ctx.beginPath();
+      ctx.arc(x, y, size * 2.1, 0, Math.PI * 2);
+      if (p.colorType === 'white') {
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.22})`;
+      } else if (p.colorType === 'blue') {
+        ctx.fillStyle = `rgba(0, 212, 255, ${alpha * 0.22})`;
+      } else {
+        ctx.fillStyle = `rgba(255, 215, 0, ${alpha * 0.22})`;
+      }
+      ctx.fill();
+
+      // 內圈亮點核心
       ctx.beginPath();
       ctx.arc(x, y, size, 0, Math.PI * 2);
-
       if (p.colorType === 'white') {
         ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-        ctx.shadowColor = '#ffffff';
-        ctx.shadowBlur = 8;
       } else if (p.colorType === 'blue') {
         ctx.fillStyle = `rgba(135, 206, 250, ${alpha})`;
-        ctx.shadowColor = '#00d4ff';
-        ctx.shadowBlur = 6;
       } else {
         ctx.fillStyle = `rgba(255, 215, 0, ${alpha})`;
-        ctx.shadowColor = '#ffd700';
-        ctx.shadowBlur = 6;
       }
       ctx.fill();
     });
@@ -614,9 +637,7 @@ if (treeCanvas) {
       photo.isVisible = alpha > 0.05;
       if (!photo.isVisible) return;
 
-      const imgRatio = (photo.img.naturalWidth && photo.img.naturalHeight)
-        ? (photo.img.naturalWidth / photo.img.naturalHeight)
-        : 1;
+      const imgRatio = (photo.natW && photo.natH) ? (photo.natW / photo.natH) : 1;
       let drawW = finalSize;
       let drawH = finalSize;
       if (imgRatio > 1) {
@@ -635,15 +656,20 @@ if (treeCanvas) {
       ctx.translate(x, y);
 
       const isCenterFocus = currentSpread > 0.6 && absOffset < 0.45;
-      ctx.shadowColor = (isCenterFocus || isHovered) ? 'rgba(255, 215, 0, 0.9)' : 'rgba(0, 0, 0, 0.65)';
-      ctx.shadowBlur = isCenterFocus ? 22 : (isHovered ? 16 : 10);
-
-      ctx.fillStyle = '#ffffff';
       const pad = Math.max(3, finalSize * 0.055);
       const bottomPad = Math.max(7, finalSize * 0.14);
+
+      // 聚焦金色光暈外框（取代耗效能的 shadowBlur）
+      if (isCenterFocus || isHovered) {
+        ctx.fillStyle = 'rgba(255, 215, 0, 0.35)';
+        ctx.fillRect(-drawW / 2 - pad - 4, -drawH / 2 - pad - 4, drawW + pad * 2 + 8, drawH + pad + bottomPad + 8);
+      }
+
+      // 拍立得白色相框底板
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(-drawW / 2 - pad, -drawH / 2 - pad, drawW + pad * 2, drawH + pad + bottomPad);
 
-      ctx.shadowBlur = 0;
+      // 繪製輕量快取貼圖
       ctx.drawImage(photo.img, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     });
@@ -672,8 +698,6 @@ if (treeCanvas) {
       ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
       ctx.fillStyle = '#fef08a';
       ctx.textAlign = 'center';
-      ctx.shadowColor = 'rgba(0,0,0,0.8)';
-      ctx.shadowBlur = 6;
       ctx.fillText(`◀  ${currentIdx + 1} / ${count}  左右滑動切換・點擊放大  ▶`, cx, galleryCenterY + 115);
       ctx.restore();
     }
@@ -683,7 +707,7 @@ if (treeCanvas) {
   drawTree();
 }
 
-// --- 3. 背景雪花系統 ---
+// --- 3. 背景雪花系統（平板高效能無陰影版） ---
 const snowCanvas = document.getElementById('snow-canvas');
 if (snowCanvas) {
   const sCtx = snowCanvas.getContext('2d');
@@ -717,12 +741,8 @@ if (snowCanvas) {
       sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       if (f.gold) {
         sCtx.fillStyle = `rgba(254, 240, 138, ${f.opacity})`;
-        sCtx.shadowColor = '#fef08a';
-        sCtx.shadowBlur = 8;
       } else {
         sCtx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-        sCtx.shadowColor = '#ffffff';
-        sCtx.shadowBlur = 5;
       }
       sCtx.fill();
 
@@ -807,7 +827,6 @@ document.querySelectorAll('.present').forEach(p => {
       if (giftModal) giftModal.classList.remove('hidden');
     }
 
-    // 記錄這個禮物盒已經點過了，必須 3 個禮物盒全部拆完才進入看照片階段
     openedGifts.add(index);
     if (currentStep <= 1) {
       const remaining = giftsData.length - openedGifts.size;
@@ -828,7 +847,7 @@ if (closeModalBtn) {
   });
 }
 
-// 📸 拍立得放大彈窗開啟與關閉
+// 📸 拍立得放大彈窗開啟與關閉（顯示原始高清大圖）
 const photoModal = document.getElementById('photo-modal');
 const modalPhotoImg = document.getElementById('modal-photo-img');
 const modalPhotoCaption = document.getElementById('modal-photo-caption');
@@ -842,8 +861,8 @@ function openPhotoModal(photoData) {
   const imgEl = document.getElementById('modal-photo-img');
   const capEl = document.getElementById('modal-photo-caption');
 
-  if (imgEl && photoData && photoData.img) {
-    imgEl.src = photoData.img.src;
+  if (imgEl && photoData) {
+    imgEl.src = photoData.originalSrc || photoData.img.src;
   }
   if (capEl) {
     if (photoData && photoData.caption && photoData.caption.trim() !== '') {
@@ -891,7 +910,6 @@ if (openCardBtn) {
     playBellSound();
     if (welcomeOverlay) welcomeOverlay.classList.add('fade-out');
 
-    // 第 0 步：小企鵝出發送禮物
     updateGuide(0, '🐧 小企鵝正在送禮物過來的路上，請稍候...');
 
     bgMusic.play().then(() => {
@@ -906,7 +924,6 @@ if (openCardBtn) {
     setTimeout(() => {
       if (presentsGroup) presentsGroup.classList.add('show-presents');
       playBellSound();
-      // 第 1 步：禮物抵達，提示點選禮物盒
       updateGuide(1, '🎁 禮物送達囉！點擊樹下的禮物盒拆開看看吧（共 3 個）');
     }, 4800);
   });
