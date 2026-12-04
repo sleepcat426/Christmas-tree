@@ -15,11 +15,15 @@ html {
   display: flex;
   justify-content: center;
   align-items: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   font-family: 'Noto Sans TC', sans-serif;
   color: #ffffff;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   
   /* 💡 關鍵：固定設計畫布比例，所有月亮、文字、聖誕樹的相對位置永遠不會跑掉 */
   width: 1280px;
