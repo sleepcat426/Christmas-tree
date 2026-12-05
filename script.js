@@ -60,7 +60,7 @@ const letterModal = document.getElementById('letter-modal');
 const closeLetterBtn = document.getElementById('close-letter-btn');
 const starHotspot = document.getElementById('star-hotspot');
 
-let currentStep = 0; // 0:等企鵝, 1:點禮物, 2:看照片, 3:點星星, 4:完成
+let currentStep = 0; // 0:等企鵝, 1:點禮物, 2:看照片, 3:點星星(解鎖), 4:完成
 let starScreenPos = { x: 0, y: 0, radius: 95 };
 
 function updateGuide(step, text) {
@@ -84,11 +84,34 @@ function closeLetterModal() {
   restoreBgMusic();
 }
 
-// 綁定樹頂星星實體觸控按鈕（確保平板 Safari/Chrome 100% 一點就開信件並解鎖第二首歌）
+// 統一檢查是否已解鎖星星信件（必須先拆完 3 個禮物 + 看完所有照片）
+function handleStarClick() {
+  if (openedGifts.size < giftsData.length) {
+    playBellSound();
+    if (guideText) {
+      guideText.textContent = `🎁 還有 ${giftsData.length - openedGifts.size} 個禮物盒沒拆開喔，先拆完禮物再來點星星吧！`;
+    }
+    return;
+  }
+
+  if (currentStep < 3) {
+    playBellSound();
+    const remainingPhotos = Math.max(1, loadedPhotos.length - viewedPhotos.size);
+    if (guideText) {
+      guideText.textContent = `📸 還差 ${remainingPhotos} 張回憶照片沒看完喔！點擊樹身展開星海，看完就解鎖星星的秘密 ✨`;
+    }
+    return;
+  }
+
+  // 全部解鎖（currentStep >= 3），正式開啟信件並播放第二首歌！
+  openLetterModal();
+}
+
+// 綁定樹頂星星實體觸控按鈕（確保平板 Safari/Chrome 100% 精準觸發並解鎖第二首歌）
 if (starHotspot) {
   starHotspot.addEventListener('click', (e) => {
     e.stopPropagation();
-    openLetterModal();
+    handleStarClick();
   });
 }
 
@@ -300,14 +323,14 @@ if (treeCanvas) {
   }
 
   function checkPhotoHit(x, y, isClick = false) {
-    // 1. 備援檢查是否點到樹頂星星
+    // 1. 備援檢查是否點到樹頂星星（交由 handleStarClick 檢查解鎖進度）
     const distToStar = Math.hypot(x - starScreenPos.x, y - starScreenPos.y);
     const hitStar = distToStar <= starScreenPos.radius;
 
     if (hitStar) {
       treeCanvas.style.cursor = 'pointer';
       if (isClick) {
-        openLetterModal();
+        handleStarClick();
         return;
       }
     }
@@ -656,7 +679,7 @@ if (treeCanvas) {
       ctx.restore();
     });
 
-    // 3. 樹頂閃耀星星（同步更新實體熱區位置）
+    // 3. 樹頂閃耀星星（解鎖時呼吸脈動 + 同步更新實體熱區位置）
     const starY = cy - height * (1 - currentSpread * 0.35);
     const starScale = 1 - currentSpread * 0.4;
     const pulse = currentStep >= 3 ? (1 + Math.sin(Date.now() * 0.006) * 0.18) : 1;
@@ -676,7 +699,7 @@ if (treeCanvas) {
     ctx.arc(cx, starY, 40 * starScale * pulse, 0, Math.PI * 2);
     ctx.fill();
 
-    // 4. 散開走廊模式下顯示目前第幾張
+    // 4. 散開走廊模式下顯示目前第幾張，並自動記錄已看過該張照片
     if (currentSpread > 0.7 && count > 0) {
       const currentIdx = Math.min(count - 1, Math.max(0, Math.round(carouselScroll)));
       checkAllPhotosViewed(currentIdx);
