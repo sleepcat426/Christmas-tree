@@ -578,3 +578,19 @@ body::after {
   padding: 10px;
   cursor: pointer;
 }
+/* 🌟 樹頂星星實體觸控熱區（徹底解決平板 Canvas 座標偏移） */
+#star-hotspot {
+  position: absolute;
+  top: 25px;          /* 精準對齊樹頂星星高度 */
+  left: 50%;
+  transform: translateX(-50%);
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  z-index: 50;        /* 確保在 Canvas 之上，優先接收手指點擊 */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}

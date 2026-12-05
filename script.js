@@ -58,6 +58,7 @@ const guidePill = document.getElementById('guide-pill');
 const guideText = document.getElementById('guide-text');
 const letterModal = document.getElementById('letter-modal');
 const closeLetterBtn = document.getElementById('close-letter-btn');
+const starHotspot = document.getElementById('star-hotspot');
 
 let currentStep = 0; // 0:等企鵝, 1:點禮物, 2:看照片, 3:點星星, 4:完成
 let starScreenPos = { x: 0, y: 0, radius: 95 };
@@ -81,6 +82,14 @@ function openLetterModal() {
 function closeLetterModal() {
   if (letterModal) letterModal.classList.add('hidden');
   restoreBgMusic();
+}
+
+// 綁定樹頂星星實體觸控按鈕（確保平板 Safari/Chrome 100% 一點就開信件並解鎖第二首歌）
+if (starHotspot) {
+  starHotspot.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openLetterModal();
+  });
 }
 
 if (closeLetterBtn) {
@@ -291,7 +300,7 @@ if (treeCanvas) {
   }
 
   function checkPhotoHit(x, y, isClick = false) {
-    // 1. 最優先檢查是否點到樹頂星星 🌟
+    // 1. 備援檢查是否點到樹頂星星
     const distToStar = Math.hypot(x - starScreenPos.x, y - starScreenPos.y);
     const hitStar = distToStar <= starScreenPos.radius;
 
@@ -303,14 +312,13 @@ if (treeCanvas) {
       }
     }
 
-    // 2. 再檢查是否點到照片 📸
+    // 2. 檢查是否點到照片
     let hitIndex = -1;
     let minDistToCenter = Infinity;
 
     for (let i = 0; i < loadedPhotos.length; i++) {
       const p = loadedPhotos[i];
       if (!p.isVisible) continue;
-      // 聚攏成聖誕樹時，照片判定框貼合相片本身，留出樹身星塵空白處方便點擊展開
       const padMargin = currentSpread > 0.5 ? 8 : 2;
       const halfW = p.screenW / 2 + padMargin;
       const halfH = p.screenH / 2 + padMargin;
@@ -331,7 +339,6 @@ if (treeCanvas) {
 
     if (isClick) {
       if (hitIndex !== -1) {
-        // 點到照片：散開模式下點兩側照片先滑到中間；點樹上照片或正中央照片直接放大
         if (currentSpread > 0.6 && Math.abs(hitIndex - targetCarouselIdx) > 0.25) {
           targetCarouselIdx = hitIndex;
           playBellSound();
@@ -340,7 +347,7 @@ if (treeCanvas) {
           checkAllPhotosViewed(hitIndex);
         }
       } else {
-        // 3. 沒點到星星也沒點到照片（點擊聖誕樹星塵或背景空白處）：直接切換「展開走廊 / 收合聖誕樹」
+        // 3. 點擊聖誕樹星塵或空白處：切換「展開走廊 / 收合聖誕樹」
         const cx = treeCanvas.width / 2;
         const distFromCenter = Math.abs(x - cx);
         if (distFromCenter <= 240) {
@@ -649,11 +656,16 @@ if (treeCanvas) {
       ctx.restore();
     });
 
-    // 3. 樹頂閃耀星星
+    // 3. 樹頂閃耀星星（同步更新實體熱區位置）
     const starY = cy - height * (1 - currentSpread * 0.35);
     const starScale = 1 - currentSpread * 0.4;
     const pulse = currentStep >= 3 ? (1 + Math.sin(Date.now() * 0.006) * 0.18) : 1;
     starScreenPos = { x: cx, y: starY, radius: 95 };
+
+    if (starHotspot) {
+      starHotspot.style.top = `${starY - 55}px`;
+    }
+
     const starGrad = ctx.createRadialGradient(cx, starY, 2, cx, starY, 40 * starScale * pulse);
     starGrad.addColorStop(0, '#ffffff');
     starGrad.addColorStop(0.2, '#ffe57f');
