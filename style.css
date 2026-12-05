@@ -10,8 +10,8 @@
 html {
   width: 100%;
   height: 100%;
-  background-color: #020617; /* 螢幕上下留白處以深邃夜空色自然填滿 */
-  overflow: hidden;          /* 鎖定畫面，避免手機手指誤觸滑動 */
+  background-color: #020617;
+  overflow: hidden;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -24,8 +24,6 @@ body {
   color: #ffffff;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  
-  /* 💡 關鍵：固定設計畫布比例，所有月亮、文字、聖誕樹的相對位置永遠不會跑掉 */
   width: 1280px;
   min-width: 1280px;
   height: 720px;
@@ -35,13 +33,12 @@ body {
   position: relative;
   transform-origin: center center;
 
-  /* 🌌 沉浸式極光雪景全螢幕背景 */
   background: 
     linear-gradient(to bottom, rgba(15, 23, 42, 0.2) 0%, rgba(2, 6, 23, 0.4) 100%),
     url('christmas-house.jpg') center center / cover no-repeat fixed;
 }
 
-/* 🌕 冷白質感明月（移至中央偏左，為光纖樹鎖定正上方） */
+/* 🌕 冷白質感明月 */
 body::before {
   content: '';
   position: fixed;
@@ -51,8 +48,6 @@ body::before {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-
-  /* 💡 關鍵：中心純白高光，邊緣直接漸變透明，徹底消除生硬圓框線 */
   background: radial-gradient(
     circle, 
     rgba(255, 255, 255, 1) 0%, 
@@ -60,17 +55,13 @@ body::before {
     rgba(224, 242, 254, 0.4) 65%, 
     rgba(224, 242, 254, 0) 100%
   );
-  
-  /* 💡 關鍵：層層擴散的極光青白空氣光暈 (Atmospheric Glow) */
   box-shadow: 
     0 0 20px 6px rgba(255, 255, 255, 0.85),
     0 0 55px 20px rgba(186, 230, 253, 0.45),
     0 0 110px 45px rgba(52, 211, 153, 0.25),
     0 0 160px 70px rgba(56, 189, 248, 0.15);
-    
-  /* 讓月亮光芒與背景極光自然疊加融合 */
   mix-blend-mode: screen;
-  filter: blur(1px); /* 微微柔焦，消除數位銳利感 */
+  filter: blur(1px);
   pointer-events: none;
   z-index: 0;
 }
@@ -108,7 +99,7 @@ body::after {
   width: 100%;
   height: 100%;
   background: rgba(2, 6, 23, 0.92);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(8px);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -167,16 +158,16 @@ body::after {
 }
 
 /* ==========================================
-   3. 🏠 主畫面黃金構圖 (文字緊貼粒子樹，粒子樹對齊月亮)
+   3. 🏠 主畫面黃金構圖 (確保樹與禮物盒完整落在 720px 畫布內)
    ========================================== */
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 40px 20px;
-  min-height: 100vh;
+  padding: 25px 20px;
+  height: 720px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   position: relative;
   z-index: 2;
 }
@@ -184,10 +175,10 @@ body::after {
 .main-content {
   display: flex;
   flex-direction: row;
-  justify-content: flex-start; /* 讓文字與光纖樹緊密排列 */
+  justify-content: flex-start;
   align-items: center;
   flex-wrap: nowrap;
-  margin-top: 24vh;
+  margin-top: 15px;
   padding: 0 40px;
   gap: 30px;
 }
@@ -224,26 +215,44 @@ body::after {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 
-/* 🎄 粒子聖誕樹 (移至月亮正下方 + 緊貼文字右側) */
+/* 🎄 粒子聖誕樹 */
 .tree-wrapper {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   transform: translateX(-110px);
-  margin-top: 35px;
+  margin-top: 10px;
   z-index: 2;
   filter: drop-shadow(0 0 25px rgba(56, 189, 248, 0.45));
 }
 
+/* 🌟 樹頂星星實體觸控熱區（不佔排版空間，精準浮在樹頂星星上） */
+#star-hotspot {
+  position: absolute;
+  top: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  z-index: 50;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 🎁 樹下禮物盒（往上緊貼樹底雪地，平板與電腦完整顯示） */
 .presents {
   display: flex;
   gap: 18px;
-  margin-top: -28px;
+  margin-top: -45px;
   position: relative;
   z-index: 30;
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(15px);
   transition: opacity 0.8s ease, transform 0.8s ease;
 }
 
@@ -303,7 +312,7 @@ body::after {
 }
 
 /* ==========================================
-   4. ↗️ 控制按鈕 (移至右上角浮動區域)
+   4. ↗️ 控制按鈕
    ========================================== */
 .controls {
   position: fixed;
@@ -323,7 +332,7 @@ body::after {
   font-size: 0.9rem;
   border-radius: 20px;
   cursor: pointer;
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(4px);
   transition: all 0.3s ease;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
@@ -335,7 +344,7 @@ body::after {
 }
 
 /* ==========================================
-   5. 🐧 企鵝踱步與樹下跳躍動畫 (精準對齊新樹位)
+   5. 🐧 企鵝踱步與樹下跳躍動畫
    ========================================== */
 .penguin-walk {
   position: fixed;
@@ -371,16 +380,12 @@ body::after {
     left: 30%;
     transform: scale(1) rotate(8deg);
   }
-  
-  /* 精準停在月亮正下方、移位後的光纖樹下 */
   65% {
     left: 38%;
     bottom: 12%;
     opacity: 1;
     transform: scale(1) rotate(0deg);
   }
-
-  /* 樹下跳躍高興動作 */
   72% {
     left: 38%;
     bottom: 15%;
@@ -396,8 +401,6 @@ body::after {
     bottom: 12%;
     transform: scale(1.1) rotate(0deg);
   }
-
-  /* 滿意淡出 */
   100% {
     left: 42%;
     bottom: 12%;
@@ -456,16 +459,17 @@ body::after {
   line-height: 1.6;
   margin-bottom: 25px;
 }
+
 /* ==========================================
-   7. 📸 拍立得照片特寫彈窗（完整原圖比例，不裁切）
+   7. 📸 拍立得照片特寫彈窗
    ========================================== */
 .polaroid-card {
   background: #ffffff;
   padding: 18px 18px 20px 18px;
   border-radius: 10px;
-  width: auto;             /* 寬度隨照片比例自動調整 */
-  max-width: 520px;        /* 橫向照片最大寬度 */
-  max-height: 640px;       /* 限制在 720px 畫布內，確保按鈕不會跑出畫面 */
+  width: auto;
+  max-width: 520px;
+  max-height: 640px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -478,8 +482,8 @@ body::after {
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: 510px;       /* 預留下方按鈕空間，直向大合照也能完整顯示不切邊 */
-  object-fit: contain;     /* 關鍵：完整保留原圖比例，絕不裁切 */
+  max-height: 510px;
+  object-fit: contain;
   border-radius: 4px;
   background: #f8fafc;
   margin-bottom: 16px;
@@ -493,6 +497,7 @@ body::after {
   min-width: 240px;
   cursor: pointer;
 }
+
 /* ==========================================
    8. ✨ 動態步驟小指引 (Guide Pill)
    ========================================== */
@@ -507,7 +512,7 @@ body::after {
   border-radius: 30px;
   font-size: 0.98rem;
   letter-spacing: 0.5px;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(4px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 15px rgba(255, 215, 0, 0.25);
   z-index: 150;
   transition: opacity 0.5s ease, transform 0.5s ease;
@@ -579,20 +584,4 @@ body::after {
   font-size: 1rem;
   padding: 10px;
   cursor: pointer;
-}
-/* 🌟 樹頂星星實體觸控熱區（徹底解決平板 Canvas 座標偏移） */
-#star-hotspot {
-  position: absolute;
-  top: 25px;          /* 精準對齊樹頂星星高度 */
-  left: 50%;
-  transform: translateX(-50%);
-  width: 110px;
-  height: 110px;
-  border-radius: 50%;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  z-index: 50;        /* 確保在 Canvas 之上，優先接收手指點擊 */
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
