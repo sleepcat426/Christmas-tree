@@ -60,8 +60,12 @@ const letterModal = document.getElementById('letter-modal');
 const closeLetterBtn = document.getElementById('close-letter-btn');
 const starHotspot = document.getElementById('star-hotspot');
 
+// 共用進度與狀態變數
 let currentStep = 0; // 0:等企鵝, 1:點禮物, 2:看照片, 3:點星星(解鎖), 4:完成
-let starScreenPos = { x: 0, y: 0, radius: 95 };
+let starScreenPos = { x: 0, y: 0, radius: 85 };
+const loadedPhotos = [];
+const viewedPhotos = new Set();
+const openedGifts = new Set();
 
 function updateGuide(step, text) {
   if (step <= currentStep && step !== 0) return;
@@ -107,7 +111,7 @@ function handleStarClick() {
   openLetterModal();
 }
 
-// 綁定樹頂星星實體觸控按鈕（確保平板 Safari/Chrome 100% 精準觸發並解鎖第二首歌）
+// 綁定樹頂星星實體觸控按鈕
 if (starHotspot) {
   starHotspot.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -147,8 +151,6 @@ if (treeCanvas) {
   let lastAutoSlideTime = 0;
   const autoSlideDelay = 2000;
 
-  const loadedPhotos = [];
-  const viewedPhotos = new Set();
   let hasRealPhotos = false;
 
   function checkAllPhotosViewed(index) {
@@ -323,7 +325,7 @@ if (treeCanvas) {
   }
 
   function checkPhotoHit(x, y, isClick = false) {
-    // 1. 備援檢查是否點到樹頂星星（交由 handleStarClick 檢查解鎖進度）
+    // 1. 備援檢查是否點到樹頂星星
     const distToStar = Math.hypot(x - starScreenPos.x, y - starScreenPos.y);
     const hitStar = distToStar <= starScreenPos.radius;
 
@@ -679,11 +681,12 @@ if (treeCanvas) {
       ctx.restore();
     });
 
-    // 3. 樹頂閃耀星星（解鎖時呼吸脈動 + 同步更新實體熱區位置）
-    const starY = cy - height * (1 - currentSpread * 0.35);
-    const starScale = 1 - currentSpread * 0.4;
+    // 3. 樹頂閃耀星星（展開走廊時保持在上方，與照片拉開距離避免誤觸）
+    const starY = cy - height * (1 - currentSpread * 0.02);
+    const starScale = 1 - currentSpread * 0.25;
     const pulse = currentStep >= 3 ? (1 + Math.sin(Date.now() * 0.006) * 0.18) : 1;
-    starScreenPos = { x: cx, y: starY, radius: 95 };
+    const hitRadius = currentSpread > 0.5 ? 60 : 85;
+    starScreenPos = { x: cx, y: starY, radius: hitRadius };
 
     if (starHotspot) {
       starHotspot.style.top = `${starY - 55}px`;
@@ -823,8 +826,6 @@ const modalIcon = document.getElementById('modal-gift-icon');
 const modalTitle = document.getElementById('modal-gift-title');
 const modalDesc = document.getElementById('modal-gift-desc');
 const closeModalBtn = document.getElementById('close-modal-btn');
-
-const openedGifts = new Set();
 
 document.querySelectorAll('.present').forEach(p => {
   p.addEventListener('click', () => {
