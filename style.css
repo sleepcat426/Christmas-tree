@@ -247,7 +247,7 @@ body::after {
 /* 🎁 樹下禮物盒（絕對定位直接放在樹底座雪地上，平板與電腦 100% 完整顯示） */
 .presents {
   position: absolute;
-  bottom: 52px;
+  bottom: 15px;
   left: 50%;
   display: flex;
   gap: 18px;
