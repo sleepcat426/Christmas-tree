@@ -912,15 +912,23 @@ if (openCardBtn) {
       letterMusic.volume = 1;
     }).catch(() => {});
 
-    setTimeout(() => {
-      if (penguin) penguin.classList.add('walk-animation');
-    }, 300);
+    // 雙重保險顯示 3 個禮物盒（企鵝動畫結束或 4.8 秒時間到必定現身）
+    const revealPresents = () => {
+      if (presentsGroup && !presentsGroup.classList.contains('show-presents')) {
+        presentsGroup.classList.add('show-presents');
+        playBellSound();
+        updateGuide(1, '🎁 禮物送達囉！點擊樹下的禮物盒拆開看看吧（共 3 個）');
+      }
+    };
 
     setTimeout(() => {
-      if (presentsGroup) presentsGroup.classList.add('show-presents');
-      playBellSound();
-      updateGuide(1, '🎁 禮物送達囉！點擊樹下的禮物盒拆開看看吧（共 3 個）');
-    }, 4800);
+      if (penguin) {
+        penguin.classList.add('walk-animation');
+        penguin.addEventListener('animationend', revealPresents, { once: true });
+      }
+    }, 300);
+
+    setTimeout(revealPresents, 4800);
   });
 }
 

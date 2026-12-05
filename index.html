@@ -35,8 +35,8 @@
     <div id="guide-pill" class="guide-pill hidden">
       <span id="guide-text">🐧 小企鵝正在送禮物過來的路上...</span>
     </div>
+
     <div class="main-content">
-      
       <!-- 左側：金色藝術標題 -->
       <header class="header">
         <div class="to-text">To: 林妍儀</div>
@@ -47,15 +47,11 @@
       <!-- 右側：金藍螺旋光纖聖誕樹與樹下禮物 -->
       <div class="tree-wrapper" id="tree-container">
         <canvas id="tree-canvas" width="520" height="560"></canvas>
+        
         <!-- 🌟 專為平板與電腦設計的透明星星點擊熱區（100% 精準觸發） -->
         <button id="star-hotspot" aria-label="開啟給林妍儀的一封信"></button>
-  
-        <div id="presents-group" class="presents">
-          <!-- 原本的禮物盒保持不變 -->
-        </div>
-      </div>
         
-        <!-- 樹下三色禮物盒 -->
+        <!-- 樹下三色禮物盒（已修正重複 ID 與結構，確保穩穩顯示在樹正下方） -->
         <div class="presents" id="presents-group">
           <div class="present p1" data-gift="0" title="點擊拆開禮物 1">
             <div class="lid"></div>
@@ -71,7 +67,6 @@
           </div>
         </div>
       </div>
-
     </div>
 
     <!-- 上方控制按鈕 -->
@@ -94,6 +89,7 @@
       </div>
     </div>
   </div>
+
   <!-- 6. 照片特寫拍立得彈窗 -->
   <div id="photo-modal" class="modal hidden">
     <div class="polaroid-card">
@@ -102,6 +98,7 @@
       <button id="close-photo-btn" class="btn btn-close">回到星空聖誕樹 ✨</button>
     </div>
   </div>
+
   <!-- 7. 給林妍儀的一封信彈窗（點擊樹頂星星觸發） -->
   <div id="letter-modal" class="modal hidden">
     <div class="letter-card">
